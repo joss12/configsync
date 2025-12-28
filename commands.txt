@@ -1,0 +1,46 @@
+RUN:
+go run cmd/server/main.go
+
+
+Test REST: read current config
+curl http://localhost:8087/config
+
+websocat ws://localhost:8087/ws
+
+curl -X POST http://localhost:8087/config/update \
+  -H "Content-Type: application/json" \
+  -d '{"feature_x":"enabled","max_items":"200"}'
+
+curl -X POST http://localhost:8087/config/update \
+  -H "Content-Type: application/json" \
+  -d '{"feature_x":"on","other":"ignored"}'
+
+
+## First:
+go clean -cache
+go mod tidy
+go run cmd/server/main.go
+
+Open WebSocket client:
+websocat ws://localhost:8087/ws
+
+Update config (v2):
+curl -X POST http://localhost:8087/config/update \
+  -H "Content-Type: application/json" \
+  -d '{"feature_x":"on","max_items":"100"}'
+
+Update again (v3):
+curl -X POST http://localhost:8087/config/update \
+  -H "Content-Type: application/json" \
+  -d '{"feature_x":"off","max_items":"200"}'
+
+Rollback to version 2:
+curl -X POST http://localhost:8087/config/rollback \
+  -H "Content-Type: application/json" \
+  -d '{"version":2}'
+
+
+
+
+
+
